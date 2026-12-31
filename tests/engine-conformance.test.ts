@@ -228,7 +228,7 @@ describe("Engine conformance", () => {
     const { streamText } = await import("ai");
 
     async function* fakeFullStream() {
-      yield { type: "text-delta", delta: "Calling echo..." };
+      yield { type: "text-delta", text: "Calling echo..." };
       yield { type: "text-end" };
       yield {
         type: "tool-call",
@@ -237,7 +237,7 @@ describe("Engine conformance", () => {
         input: { text: "hello" },
       };
       yield { type: "tool-result", toolCallId: "call-1", output: { echoed: "hello" } };
-      yield { type: "text-delta", delta: "...done" };
+      yield { type: "text-delta", text: "...done" };
       yield { type: "text-end" };
       yield { type: "finish", totalUsage: { inputTokens: 10, outputTokens: 20 } };
     }
