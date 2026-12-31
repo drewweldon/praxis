@@ -158,3 +158,9 @@
     opacity: 1;
   }
 }
+
+@media (max-width: 720px) {
+  .strip.hasWork {
+    padding: var(--space-1-5) var(--space-4);
+  }
+}

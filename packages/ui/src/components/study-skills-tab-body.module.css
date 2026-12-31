@@ -275,3 +275,20 @@
 .reviewPlanBtn:hover {
   opacity: 0.88;
 }
+
+/* Narrow screens: this mode is a chat, so the conversation keeps the full
+   height and the reference rail is dropped. */
+@media (max-width: 720px) {
+  .surface {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .head,
+  .metaPrompt {
+    padding: var(--space-2) var(--space-4);
+  }
+}

@@ -3,6 +3,7 @@ import { serializeErrorRedacted } from "@praxis/core/types";
 import type { IpcMainInvokeEvent } from "electron";
 import { ipcMain } from "electron";
 import type { z } from "zod";
+import { type ChannelFn, channelRegistry } from "./channel-registry.js";
 import type { IpcEnvelope } from "./ipc-error-envelope.js";
 import { withSchema, wrapEnvelope } from "./ipc-error-envelope.js";
 
@@ -75,9 +76,7 @@ export const requireUnlocked = async (services: {
 }): Promise<void> => {
   const unlocked = await services.lock.isUnlocked();
   if (!unlocked) {
-    throw new Error(
-      "Locked: configure surface requires unlock. Call praxis.lock.unlock first.",
-    );
+    throw new Error("Locked: configure surface requires unlock. Call praxis.lock.unlock first.");
   }
 };
 
@@ -85,7 +84,7 @@ export function createIpcHelpers(log: Logger): IpcHandlerHelpers {
   return {
     handle: (channel, fn) => {
       const channelLog = log.child({ component: "ipc", channel });
-      ipcMain.handle(channel, async (event, ...args) => {
+      const timed = async (event: IpcMainInvokeEvent, ...args: unknown[]): Promise<unknown> => {
         const t0 = performance.now();
         try {
           const result = await fn(event, ...args);
@@ -101,17 +100,21 @@ export function createIpcHelpers(log: Logger): IpcHandlerHelpers {
           channelLog.error("ipc.handle.error", { durationMs, err: serializeErrorRedacted(err) });
           throw err;
         }
-      });
+      };
+      ipcMain.handle(channel, timed);
+      channelRegistry.handlers.set(channel, timed as ChannelFn);
     },
     on: (channel, fn) => {
       const channelLog = log.child({ component: "ipc", channel });
-      ipcMain.on(channel, async (event, ...args) => {
+      const guarded = async (event: Electron.IpcMainEvent, ...args: unknown[]): Promise<void> => {
         try {
           await fn(event, ...args);
         } catch (err) {
           channelLog.error("ipc.on.error", { err: serializeErrorRedacted(err) });
         }
-      });
+      };
+      ipcMain.on(channel, guarded);
+      channelRegistry.listeners.set(channel, guarded as ChannelFn);
     },
   };
 }

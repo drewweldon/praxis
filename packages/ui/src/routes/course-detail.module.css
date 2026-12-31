@@ -331,3 +331,18 @@
 .newMapBtn:hover {
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
+
+@media (max-width: 720px) {
+  .layout {
+    padding: var(--space-4);
+    overflow-y: auto;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .lessonsSection {
+    flex-shrink: 0;
+  }
+}

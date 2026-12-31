@@ -221,3 +221,30 @@
 .pulseDot:hover {
   opacity: 0.8;
 }
+
+/* Touch targets: taller tabs, and a close button that never needs hover. */
+@media (max-width: 720px) {
+  .strip {
+    align-items: center;
+  }
+
+  .openLabel {
+    display: none;
+  }
+
+  .tab {
+    flex-shrink: 0;
+    align-items: center;
+    padding: var(--space-3) 0;
+  }
+
+  .close {
+    opacity: 0.55;
+    padding: var(--space-2);
+  }
+
+  .newButton {
+    padding: var(--space-3);
+    font-size: 1.1rem;
+  }
+}

@@ -159,3 +159,11 @@
 .authBannerButtonSecondary:hover {
   background: var(--color-border);
 }
+
+/* Narrow screens: the conversation takes the full width. Documents stay
+   reachable from the Library. */
+@media (max-width: 720px) {
+  .docsPanel {
+    display: none;
+  }
+}

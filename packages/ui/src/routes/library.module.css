@@ -293,3 +293,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 720px) {
+  .body {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+}
+
+@media (max-width: 720px) {
+  .column {
+    padding: var(--space-4);
+  }
+}

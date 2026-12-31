@@ -96,3 +96,9 @@
   color: var(--color-text-tertiary);
   margin: 0;
 }
+
+@media (max-width: 720px) {
+  .panel {
+    display: none;
+  }
+}

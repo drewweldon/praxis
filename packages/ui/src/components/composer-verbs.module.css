@@ -66,3 +66,18 @@
   font-style: italic;
   letter-spacing: 0;
 }
+
+/* One swipeable row, so the prompts don't push the conversation off screen. */
+@media (max-width: 720px) {
+  .row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chip {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    padding: var(--space-2) var(--space-1);
+  }
+}

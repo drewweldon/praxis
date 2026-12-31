@@ -85,3 +85,63 @@
   padding-left: var(--space-6);
   border-left: 1px solid var(--color-border);
 }
+
+/* ── Narrow screens: masthead + tabs on top, surface links along the bottom ── */
+@media (max-width: 720px) {
+  .runningHead {
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .nav {
+    position: fixed;
+    z-index: 20;
+    inset: auto 0 0;
+    height: calc(var(--space-12) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    align-items: stretch;
+    gap: 0;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-bg-primary);
+  }
+
+  :global([data-keyboard]) .nav {
+    display: none;
+  }
+
+  .link {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: 0;
+    border-bottom: none;
+    border-top: 2px solid transparent;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .linkActive {
+    border-top-color: var(--color-accent);
+  }
+
+  .glyph {
+    font-size: 16px;
+  }
+
+  .rightSlot {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-left: var(--space-3);
+  }
+
+  /* Phones already switch themes themselves; the tabs need the room. */
+  .themeSlot {
+    display: none;
+  }
+}

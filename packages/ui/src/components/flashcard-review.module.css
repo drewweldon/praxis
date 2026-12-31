@@ -164,3 +164,19 @@
 .ratingEasy:hover:not(:disabled) {
   background: color-mix(in srgb, var(--color-info) 30%, transparent);
 }
+
+@media (max-width: 720px) {
+  .ratings {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .ratingBtn {
+    min-width: 0;
+    min-height: 52px;
+  }
+
+  .showAnswerBtn {
+    min-height: 44px;
+  }
+}

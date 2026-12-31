@@ -94,3 +94,9 @@
   border-radius: 1px;
   transition: width var(--dur-quick) var(--ease-emphasized);
 }
+
+@media (max-width: 720px) {
+  .head {
+    padding: var(--space-2) var(--space-4);
+  }
+}

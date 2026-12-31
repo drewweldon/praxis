@@ -40,3 +40,10 @@
 .right::before {
   right: 0;
 }
+
+/* Side panels are hidden or stacked on narrow screens; nothing to resize. */
+@media (max-width: 720px) {
+  .handle {
+    display: none;
+  }
+}

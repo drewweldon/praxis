@@ -1,4 +1,5 @@
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -54,7 +55,10 @@ function RootLayout() {
           <TabStrip
             tabs={openTabs}
             activeTabId={activeTabId}
-            onSwitch={switchTo}
+            onSwitch={(tabId) => {
+              void switchTo(tabId);
+              void navigate({ to: "/chat/$tabId", params: { tabId } });
+            }}
             onClose={closeTab}
             onNew={() => {
               void navigate({ to: "/chat" });
@@ -227,7 +231,14 @@ const routeTree = rootRoute.addChildren([
   progressRoute,
 ]);
 
-export const router = createRouter({ routeTree });
+// The packaged desktop app loads from a file path, which matches no route (and
+// on Windows "/" resolves to the drive), so its navigation stays in memory.
+const loadedFromFile = typeof window !== "undefined" && window.location.protocol === "file:";
+
+export const router = createRouter({
+  routeTree,
+  ...(loadedFromFile && { history: createMemoryHistory({ initialEntries: ["/"] }) }),
+});
 
 // Type-safe navigation registration.
 declare module "@tanstack/react-router" {

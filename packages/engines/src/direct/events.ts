@@ -15,7 +15,7 @@ export function mapVercelPart(part: unknown, state: { textBuf: string }): Engine
   const p = part as Record<string, unknown> & { type: string };
   switch (p.type) {
     case "text-delta": {
-      const delta = String(p.delta ?? "");
+      const delta = String(p.text ?? "");
       state.textBuf += delta;
       return { type: "model_message", content: delta, partial: true };
     }
@@ -25,7 +25,7 @@ export function mapVercelPart(part: unknown, state: { textBuf: string }): Engine
       return { type: "model_message", content: full, partial: false };
     }
     case "reasoning-delta":
-      return { type: "thinking", content: String(p.delta ?? "") };
+      return { type: "thinking", content: String(p.text ?? "") };
     case "tool-call":
       return {
         type: "tool_call",

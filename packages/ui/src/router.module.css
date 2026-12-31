@@ -1,7 +1,7 @@
 .layout {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: var(--app-height, 100vh);
   overflow: hidden;
 }
 
@@ -13,10 +13,23 @@
 }
 
 .onboardingLayout {
-  height: 100vh;
+  height: var(--app-height, 100vh);
   overflow-y: auto;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   background: var(--color-bg-primary);
+}
+
+/* Narrow screens: the surface nav becomes a bottom bar; leave room for it
+   unless an on-screen keyboard is covering it. */
+@media (max-width: 720px) {
+  .layout {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: calc(var(--space-12) + env(safe-area-inset-bottom));
+  }
+
+  :global([data-keyboard]) .layout {
+    padding-bottom: 0;
+  }
 }

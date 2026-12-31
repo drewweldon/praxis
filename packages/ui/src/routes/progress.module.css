@@ -208,3 +208,9 @@
   color: var(--color-text-tertiary);
   margin: 0;
 }
+
+@media (max-width: 720px) {
+  .body {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+}

@@ -285,3 +285,21 @@ button {
   opacity: 0.4;
   pointer-events: none;
 }
+
+/* iOS zooms the page when a focused field is smaller than 16px. The
+ * !important outranks the per-component field sizes it exists to override. */
+@media (max-width: 720px) {
+  /* Steps some components use but the scale above never defines, which drops
+   * their padding to zero. Scoped to phones, where it squeezes controls. */
+  :root {
+    --space-0-5: 2px;
+    --space-1-5: 6px;
+    --space-5: 20px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

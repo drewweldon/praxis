@@ -497,3 +497,22 @@
     opacity: 1;
   }
 }
+
+/* The map needs the width; suggestions sit in a scrolling strip below it. */
+@media (max-width: 720px) {
+  .editorStrip {
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .surface {
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 30%;
+  }
+
+  .hintsPanel {
+    grid-column: 1 / -1;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+  }
+}

@@ -64,3 +64,14 @@
   font-size: 0.9rem;
   margin: 0;
 }
+
+@media (max-width: 720px) {
+  .header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .tabs {
+    padding: 0 var(--space-4);
+    overflow-x: auto;
+  }
+}

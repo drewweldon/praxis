@@ -376,3 +376,27 @@
 .confirmButton:hover {
   background: var(--color-accent-hover);
 }
+
+@media (max-width: 720px) {
+  .tabBar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabBtn {
+    flex-shrink: 0;
+  }
+
+  .surface {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chatPanel {
+    display: none;
+  }
+
+  /* Status of the assistant pane, which narrow screens hide. */
+  .sessionStatus {
+    display: none;
+  }
+}

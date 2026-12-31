@@ -57,6 +57,7 @@ const EXTERNAL_THIRD_PARTY = [
   "thread-stream",
   // Misc
   "uuid",
+  "ws",
   "zod",
   "ts-fsrs",
   "electron",

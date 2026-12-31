@@ -147,3 +147,13 @@
   outline: 2px solid var(--color-border);
   outline-offset: 1px;
 }
+
+@media (max-width: 720px) {
+  .messages {
+    padding: var(--space-4);
+  }
+
+  .pendingBubble {
+    max-width: 90%;
+  }
+}

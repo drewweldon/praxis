@@ -383,3 +383,14 @@
   background: color-mix(in srgb, var(--color-success) 14%, transparent);
   color: var(--color-success);
 }
+
+@media (max-width: 720px) {
+  .centerStage {
+    padding: var(--space-8) var(--space-4);
+  }
+
+  .revealBtn,
+  .outcomeBtn {
+    min-height: 48px;
+  }
+}

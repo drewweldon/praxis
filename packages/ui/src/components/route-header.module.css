@@ -166,3 +166,9 @@
   opacity: 0.32;
   cursor: not-allowed;
 }
+
+@media (max-width: 720px) {
+  .header {
+    padding: var(--space-4);
+  }
+}

@@ -91,3 +91,17 @@
     opacity: 0;
   }
 }
+
+@media (max-width: 720px) {
+  .assistant {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .user {
+    max-width: 90%;
+  }
+
+  .content {
+    overflow-wrap: anywhere;
+  }
+}

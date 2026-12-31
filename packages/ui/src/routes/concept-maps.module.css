@@ -225,3 +225,17 @@
 .courseLink:hover {
   border-color: var(--color-accent);
 }
+
+@media (max-width: 720px) {
+  .layout {
+    padding: var(--space-4);
+  }
+
+  .controlBar {
+    flex-wrap: wrap;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

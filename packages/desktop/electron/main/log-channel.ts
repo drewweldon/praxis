@@ -5,6 +5,7 @@ import {
   type SessionId,
 } from "@praxis/core/types";
 import { ipcMain } from "electron";
+import { channelRegistry } from "./channel-registry.js";
 import type { MainLogger } from "./logger.js";
 
 /**
@@ -19,14 +20,16 @@ import type { MainLogger } from "./logger.js";
 export const LOG_CHANNEL = "praxis.log.record" as const;
 
 export function registerLogChannel(log: MainLogger, debugTrace?: DebugTraceRegistry): void {
-  ipcMain.on(LOG_CHANNEL, (_event, payload: unknown) => {
+  const record = (_event: unknown, payload: unknown): void => {
     if (!isLogRecord(payload)) {
       log.debug("log.record.malformed", { payload });
       return;
     }
     log.ingestRendererRecord(payload);
     recordRendererOutcome(debugTrace, log, payload);
-  });
+  };
+  ipcMain.on(LOG_CHANNEL, record);
+  channelRegistry.listeners.set(LOG_CHANNEL, record);
 }
 
 function recordRendererOutcome(

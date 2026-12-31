@@ -165,3 +165,28 @@
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
+
+@media (max-width: 720px) {
+  .composer {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  /* Keyboard-shortcut hints */
+  .composer__hints {
+    display: none;
+  }
+
+  .composer__send,
+  .composer__sketch-button {
+    min-height: 36px;
+  }
+
+  .composer__send {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .composer__buttons {
+    flex-shrink: 0;
+  }
+}

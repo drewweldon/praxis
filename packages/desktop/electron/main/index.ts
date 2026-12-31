@@ -3,11 +3,14 @@ import { readLoggingConfig } from "@praxis/core/config";
 import { openDb } from "@praxis/core/db";
 import { serializeErrorRedacted } from "@praxis/core/types";
 import { app } from "electron";
+import { channelRegistry } from "./channel-registry.js";
 import { registerIpcHandlers } from "./ipc-server.js";
 import { registerLogChannel } from "./log-channel.js";
 import type { MainLogger } from "./logger.js";
 import { createMainLogger } from "./logger.js";
 import { applyMigrations, resolveDbPath } from "./migrations.js";
+import { type RemoteServer, readRemotePort, startRemoteServer } from "./remote/remote-server.js";
+import { RemoteSessions } from "./remote/remote-sessions.js";
 import type { Services } from "./services.js";
 import { buildServices } from "./services.js";
 import { sweepOrphanedPids } from "./spawned-pid-registry.js";
@@ -17,6 +20,7 @@ let services: Services | null = null;
 let mainWindow: Electron.BrowserWindow | null = null;
 let log: MainLogger | null = null;
 let activeAbortControllers: Map<string, AbortController> | null = null;
+let remoteServer: RemoteServer | null = null;
 
 async function createBootstrapLogger(dbPath: string): Promise<MainLogger> {
   const { db } = openDb({ path: dbPath });
@@ -81,8 +85,28 @@ async function bootstrap(): Promise<void> {
 
   mainWindow = createMainWindow();
   registerLogChannel(log, services.debugTrace);
-  const ipcResult = registerIpcHandlers(services, () => mainWindow?.webContents ?? null, log);
+  const localWebContents = () => mainWindow?.webContents ?? null;
+  const remotePort = readRemotePort(process.env);
+  const remoteSessions =
+    remotePort === null ? null : new RemoteSessions(channelRegistry, localWebContents, log);
+  const ipcResult = registerIpcHandlers(
+    services,
+    remoteSessions?.webContentsGetter ?? localWebContents,
+    log,
+  );
   activeAbortControllers = ipcResult.activeAbortControllers;
+  if (remotePort !== null && remoteSessions !== null) {
+    // Non-fatal: a busy port must not stop the desktop app from opening.
+    remoteServer = await startRemoteServer({
+      port: remotePort,
+      rendererDir: join(import.meta.dirname, "../renderer"),
+      sessions: remoteSessions,
+      log,
+    }).catch((err: unknown) => {
+      bootLog.error("remote.start_failed", { err: serializeErrorRedacted(err) });
+      return null;
+    });
+  }
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -121,6 +145,7 @@ app.on("before-quit", async (event) => {
   shuttingDown = true;
   event.preventDefault();
   try {
+    await remoteServer?.close();
     // 1. Stop accepting new work — close sessions.
     // Stop the session sweep indexer before closing sessions so it doesn't
     // try to discard entries while shutdown is in progress.

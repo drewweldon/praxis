@@ -13,7 +13,7 @@
  * Mounts in router.tsx's `.onboardingLayout` which handles scroll.
  */
 .shell {
-  min-height: 100vh;
+  min-height: var(--app-height, 100vh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -413,4 +413,18 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-tertiary);
   margin: 0;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .card {
+    padding: var(--space-6);
+  }
+
+  .signinRow {
+    flex-wrap: wrap;
+  }
 }

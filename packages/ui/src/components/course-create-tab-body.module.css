@@ -361,3 +361,26 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Narrow screens: the growing outline sits above the conversation. */
+@media (max-width: 720px) {
+  .container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .chatPanel {
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .canvasHeader,
+  .canvasScroll {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  /* The keyboard leaves room for only one of the two. */
+  :global([data-keyboard]) .container {
+    grid-template-rows: 0 minmax(0, 1fr);
+  }
+}

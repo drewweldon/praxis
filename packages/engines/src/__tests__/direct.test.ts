@@ -106,7 +106,7 @@ describe("DirectEngine — lifecycle", () => {
 
     vi.mocked(streamText).mockReturnValue({
       fullStream: (async function* () {
-        yield { type: "text-delta", delta: "reply" };
+        yield { type: "text-delta", text: "reply" };
         yield { type: "text-end" };
         yield { type: "finish", totalUsage: { inputTokens: 1, outputTokens: 1 } };
       })() as unknown as ReturnType<typeof streamText>["fullStream"],
@@ -126,7 +126,7 @@ describe("DirectEngine — lifecycle", () => {
     // second send (streamText must be called again — session reused)
     vi.mocked(streamText).mockReturnValue({
       fullStream: (async function* () {
-        yield { type: "text-delta", delta: "second reply" };
+        yield { type: "text-delta", text: "second reply" };
         yield { type: "text-end" };
         yield { type: "finish", totalUsage: { inputTokens: 1, outputTokens: 1 } };
       })() as unknown as ReturnType<typeof streamText>["fullStream"],
@@ -146,11 +146,11 @@ describe("DirectEngine — lifecycle", () => {
     const toolCallId = "call-1";
 
     async function* fakeFullStream() {
-      yield { type: "text-delta", delta: "Calling echo..." };
+      yield { type: "text-delta", text: "Calling echo..." };
       yield { type: "text-end" };
       yield { type: "tool-call", toolName: "test.echo", toolCallId, input: { text: "hello" } };
       yield { type: "tool-result", toolCallId, output: { echoed: "hello" } };
-      yield { type: "text-delta", delta: "...done" };
+      yield { type: "text-delta", text: "...done" };
       yield { type: "text-end" };
       yield {
         type: "finish",
@@ -321,7 +321,7 @@ describe("DirectEngine — lifecycle", () => {
       capturedMessages = [...((opts as { messages?: unknown[] }).messages ?? [])];
       return {
         fullStream: (async function* () {
-          yield { type: "text-delta", delta: "reply" };
+          yield { type: "text-delta", text: "reply" };
           yield { type: "text-end" };
           yield { type: "finish", totalUsage: { inputTokens: 0, outputTokens: 0 } };
         })() as unknown as ReturnType<typeof streamText>["fullStream"],

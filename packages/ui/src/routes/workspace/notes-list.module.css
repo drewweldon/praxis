@@ -154,3 +154,14 @@
   max-width: 500px;
   width: 90%;
 }
+
+@media (max-width: 720px) {
+  .layout {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

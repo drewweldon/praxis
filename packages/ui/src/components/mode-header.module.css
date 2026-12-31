@@ -211,3 +211,9 @@
     opacity: 1;
   }
 }
+
+@media (max-width: 720px) {
+  .header {
+    padding: var(--space-4);
+  }
+}
