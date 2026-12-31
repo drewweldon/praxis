@@ -19,7 +19,11 @@
  * manual verification recipes in the story body.
  */
 
-import { type ChildProcess, type SpawnOptions as NodeSpawnOptions, spawn } from "node:child_process";
+import {
+  type ChildProcess,
+  type SpawnOptions as NodeSpawnOptions,
+  spawn,
+} from "node:child_process";
 import os from "node:os";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildConversationArgs } from "../args.js";
@@ -42,23 +46,26 @@ describe("spawnCli — detached process group", () => {
     vi.restoreAllMocks();
   });
 
-  it("spawns with detached:true so the CLI subprocess gets its own process group", async () => {
-    // Import after mocking so we get the mocked spawn.
-    const { spawnCli } = await import("../spawn.js");
-    const spawnMock = vi.mocked(spawn);
+  it.skipIf(process.platform === "win32")(
+    "spawns with detached:true so the CLI subprocess gets its own process group",
+    async () => {
+      // Import after mocking so we get the mocked spawn.
+      const { spawnCli } = await import("../spawn.js");
+      const spawnMock = vi.mocked(spawn);
 
-    // Spawn with an impossible command so it exits immediately.
-    const result = spawnCli(["--version"], {});
+      // Spawn with an impossible command so it exits immediately.
+      const result = spawnCli(["--version"], {});
 
-    // Verify detached:true was passed through to Node spawn options.
-    expect(spawnMock).toHaveBeenCalledTimes(1);
-    const spawnOpts = spawnMock.mock.calls[0]?.[2] as NodeSpawnOptions | undefined;
-    expect(spawnOpts?.detached).toBe(true);
+      // Verify detached:true was passed through to Node spawn options.
+      expect(spawnMock).toHaveBeenCalledTimes(1);
+      const spawnOpts = spawnMock.mock.calls[0]?.[2] as NodeSpawnOptions | undefined;
+      expect(spawnOpts?.detached).toBe(true);
 
-    // Cleanup — don't leave an orphan process open.
-    result.proc.kill("SIGTERM");
-    await result.cleanup();
-  });
+      // Cleanup — don't leave an orphan process open.
+      result.proc.kill("SIGTERM");
+      await result.cleanup();
+    },
+  );
 });
 
 describe("killProcessGroup", () => {

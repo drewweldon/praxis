@@ -56,9 +56,8 @@ export function spawnCli(
 ): SpawnResult {
   // Spawn in a new process group on POSIX so we can group-kill the entire
   // CLI subprocess tree (MCP workers, Electron shims, etc.) on session close
-  // or desktop shutdown. On Windows `detached: true` creates a new console
-  // group — different semantics, but still allows killing the subtree via
-  // the process handle.
+  // or desktop shutdown. Windows has no process groups, and detaching there
+  // would open a console window for every session.
   const isWin = os.platform() === "win32";
 
   const spawnOptions: SpawnOptions = {
@@ -68,10 +67,10 @@ export function spawnCli(
       ...(options.env ?? {}),
     },
     stdio: ["pipe", "pipe", "pipe"],
-    // detached: true puts the child in its own process group (POSIX) /
-    // console group (Windows). Combined with killProcessGroup() this lets
-    // us SIGTERM/SIGKILL the whole subtree — not just the CLI root.
-    detached: true,
+    // On POSIX, puts the child in its own process group so killProcessGroup()
+    // can SIGTERM/SIGKILL the whole subtree — not just the CLI root.
+    detached: !isWin,
+    windowsHide: true,
   };
 
   const proc = spawn("claude", args, spawnOptions);

@@ -28,12 +28,14 @@ import type { DocumentId, PackSummaryClient, SessionId } from "@praxis/core/type
 import { brandId } from "@praxis/core/types";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { ErrorMessage } from "../components/error-message.js";
 import type { SourceTab } from "../components/source-picker.js";
 import { SourcePicker } from "../components/source-picker.js";
 import { usePraxisClient } from "../context/client-context.js";
 import { useIngestion } from "../hooks/use-ingestion.js";
 import { usePacks } from "../hooks/use-packs.js";
 import { useTabs } from "../hooks/use-tabs.js";
+import { COPY } from "../lib/copy.js";
 import { storeInitialMessage } from "../lib/open-session-in-tab.js";
 import styles from "./course-create.module.css";
 
@@ -66,6 +68,7 @@ export function CourseCreateRoute() {
   const [context, setContext] = useState("");
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([]);
   const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [pasteSubmitting, setPasteSubmitting] = useState(false);
 
   // ── Search params (typed via validateSearch in router.tsx) ──────────────────
@@ -235,6 +238,7 @@ export function CourseCreateRoute() {
 
   const handleStart = useCallback(async () => {
     setStarting(true);
+    setStartError(null);
     try {
       const trimmedContext = context.trim();
 
@@ -280,6 +284,8 @@ export function CourseCreateRoute() {
 
       const tab = await openTab({ sessionId: newSessionId });
       await navigate({ to: "/chat/$tabId", params: { tabId: tab.id } });
+    } catch {
+      setStartError(COPY.error.generic("start the session"));
     } finally {
       setStarting(false);
     }
@@ -385,6 +391,8 @@ export function CourseCreateRoute() {
             rows={3}
           />
         </div>
+
+        {startError && <ErrorMessage error={startError} />}
 
         {/* Actions */}
         <div className={styles.actionRow}>

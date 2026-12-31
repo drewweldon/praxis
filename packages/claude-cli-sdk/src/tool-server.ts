@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import type { ToolDefinition, ToolResult } from "./types/index.js";
 import { createLogger } from "./utils.js";
@@ -28,21 +29,30 @@ function timingSafeEqualHex(a: string, b: string): boolean {
   }
 }
 
-/** Resolve the ESM entry points of @modelcontextprotocol/sdk absolutely. */
+/** Address the server listens on. Windows has no Unix domain sockets in the
+ *  filesystem, so it uses a named pipe with an unguessable name instead. */
+function resolveSocketPath(tempDir: string): string {
+  if (os.platform() !== "win32") return path.join(tempDir, "handler.sock");
+  return `\\\\.\\pipe\\claude-sdk-tools-${crypto.randomUUID()}`;
+}
+
+/**
+ * Resolve the ESM entry points of @modelcontextprotocol/sdk to file URLs.
+ * Windows drive paths (`C:\...`) are not valid ESM import specifiers.
+ */
 function resolveMcpSdkPaths(): {
   mcpServerIndexPath: string;
   mcpStdioPath: string;
   mcpTypesPath: string;
 } {
   const require = createRequire(import.meta.url);
-  // require.resolve returns CJS path; swap dist/cjs → dist/esm for ESM entry points
-  const mcpStdioCjs = require.resolve("@modelcontextprotocol/sdk/server/stdio.js");
-  const mcpServerIndexCjs = require.resolve("@modelcontextprotocol/sdk/server/index.js");
-  const mcpTypesCjs = require.resolve("@modelcontextprotocol/sdk/types.js");
+  // require.resolve returns the CJS path; swap dist/cjs → dist/esm for the ESM entry point.
+  const resolveEsm = (specifier: string): string =>
+    pathToFileURL(require.resolve(specifier)).href.replace("/dist/cjs/", "/dist/esm/");
   return {
-    mcpServerIndexPath: mcpServerIndexCjs.replace("/dist/cjs/", "/dist/esm/"),
-    mcpStdioPath: mcpStdioCjs.replace("/dist/cjs/", "/dist/esm/"),
-    mcpTypesPath: mcpTypesCjs.replace("/dist/cjs/", "/dist/esm/"),
+    mcpServerIndexPath: resolveEsm("@modelcontextprotocol/sdk/server/index.js"),
+    mcpStdioPath: resolveEsm("@modelcontextprotocol/sdk/server/stdio.js"),
+    mcpTypesPath: resolveEsm("@modelcontextprotocol/sdk/types.js"),
   };
 }
 
@@ -85,7 +95,7 @@ export interface ToolServerHandle {
  *
  * **Architecture:**
  * 1. Generates a per-session 256-bit auth token.
- * 2. Creates a 0600 Unix domain socket for tool call dispatch.
+ * 2. Creates a 0600 Unix domain socket (a named pipe on Windows) for tool call dispatch.
  * 3. Writes a temp MCP worker script that the CLI spawns as a stdio MCP server.
  * 4. Worker presents the auth token on its first frame; server validates
  *    constant-time and closes any connection that fails.
@@ -122,7 +132,7 @@ export async function startToolServer(tools: ToolDefinition[]): Promise<ToolServ
 
   // Create temp dir for socket and worker script
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "claude-sdk-tools-"));
-  const socketPath = path.join(tempDir, "handler.sock");
+  const socketPath = resolveSocketPath(tempDir);
   const workerPath = path.join(tempDir, "mcp-worker.mjs");
 
   let server: net.Server | undefined;
@@ -228,6 +238,9 @@ export async function startToolServer(tools: ToolDefinition[]): Promise<ToolServ
       env: {
         CLAUDE_SDK_TOOL_SOCKET: socketPath,
         [TOKEN_ENV]: authToken,
+        // Under Electron, `command` is the app binary; this makes it run the
+        // worker as plain Node. Node itself ignores it.
+        ELECTRON_RUN_AS_NODE: "1",
       },
       tempDir,
       close: async () => {
