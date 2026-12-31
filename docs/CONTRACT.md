@@ -851,6 +851,12 @@ interface PraxisClient {
 interface SessionService {
   start(opts: { courseId: CourseId; modeId: string }): Promise<SessionHandle>;
   send(sessionId: SessionId, message: string): AsyncIterable<EngineEvent>;
+  /**
+   * Follow the session's running turn: every event since it began, then live.
+   * Ends at once when no turn is running. Cancelling this stream cancels the
+   * turn, as cancelling `send` does.
+   */
+  resume(sessionId: SessionId): AsyncIterable<EngineEvent>;
   end(sessionId: SessionId): Promise<SessionSummary>;
   /**
    * Returns the most-recent open session for the student. When `modeId` is

@@ -2142,3 +2142,69 @@ describe("useStreamedSend — queue-dispatched send failure handling", () => {
     expect(typeof result.current.removeFailed).toBe("function");
   });
 });
+
+describe("useStreamedSend — rejoining a running turn", () => {
+  const sessionId = brandId<"SessionId">("s1");
+  const saved = (turnIndex: number, event: EngineEvent): EpisodicEvent =>
+    ({
+      id: `${turnIndex}-${event.type}`,
+      ts: 0,
+      event,
+      source: { engineId: "claude-code", modeId: "teach", turnIndex },
+    }) as unknown as EpisodicEvent;
+  const reply = (content: string, partial: boolean): EngineEvent => ({
+    type: "model_message",
+    content,
+    partial,
+  });
+
+  it("shows the reply so far, streams the rest, and queues sends until it ends", async () => {
+    let release = (): void => {};
+    const paused = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const client = makeClient(
+      [reply("next answer", false)],
+      [
+        saved(0, { type: "user_message", content: "earlier" }),
+        saved(0, reply("earlier answer", false)),
+        saved(1, { type: "user_message", content: "question" }),
+        saved(1, reply("Half", true)),
+      ],
+    );
+    client.session.resume = async function* () {
+      yield { type: "user_message", content: "question" };
+      yield reply("Half", true);
+      await paused;
+      yield reply("Half and half", false);
+    };
+    const { result } = renderHook(() => useStreamedSend(client));
+    const messages = () => result.current.items.flatMap((i) => (i.kind === "message" ? [i] : []));
+
+    act(() => {
+      void result.current.loadHistory(sessionId);
+      void result.current.send(sessionId, "follow-up");
+    });
+    await waitFor(() => expect(messages().at(-1)?.content).toBe("Half"));
+    expect(messages().map((m) => m.content)).toEqual([
+      "earlier",
+      "earlier answer",
+      "question",
+      "Half",
+    ]);
+    expect(result.current.isStreaming).toBe(true);
+    expect(result.current.pendingCount).toBe(1);
+    expect(client.session.send).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(() => expect(messages().at(-1)?.content).toBe("next answer"));
+    expect(messages().map((m) => m.content)).toEqual([
+      "earlier",
+      "earlier answer",
+      "question",
+      "Half and half",
+      "follow-up",
+      "next answer",
+    ]);
+  });
+});

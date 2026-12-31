@@ -46,6 +46,8 @@ export async function createInProcessSimulationClient(
         debugTrace: input.debugTrace,
       });
     },
+    // Scripted turns never outlive their caller, so there is none to rejoin.
+    async *resume(): AsyncIterable<EngineEvent> {},
     async end(sessionId: SessionId) {
       const session = loadSession(sessions, sessionId);
       const endedAt = Date.now() as Timestamp;

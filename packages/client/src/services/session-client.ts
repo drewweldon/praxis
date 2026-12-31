@@ -34,6 +34,10 @@ export class SessionClient implements SessionService {
     return this.transport.stream<EngineEvent>(`${CHANNEL}.send`, sessionId, message);
   }
 
+  resume(sessionId: SessionId): AsyncIterable<EngineEvent> {
+    return this.transport.stream<EngineEvent>(`${CHANNEL}.resume`, sessionId);
+  }
+
   async end(sessionId: SessionId): Promise<SessionEndSummary> {
     const result = await this.transport.invoke<IpcEnvelope<SessionEndSummary> | SessionEndSummary>(
       `${CHANNEL}.end`,

@@ -30,6 +30,9 @@ import { getStudentId } from "./student-id.js";
  *   praxis.session.send.start  (invoke with streamId, sessionId, message) — starts generator
  *   praxis.session.send.events.<streamId>                                 — pushed EngineEvents
  *   praxis.session.send.cancel (on)                                       — aborts stream
+ *
+ * `praxis.session.resume` is the same shape without the message argument: it
+ * rejoins the session's running turn.
  */
 export function registerSessionHandlers(
   services: Services,
@@ -171,6 +174,23 @@ export function registerSessionHandlers(
       iterate: ([sessionId, message], signal) =>
         // biome-ignore lint/suspicious/noExplicitAny: branded string passthrough
         services.session.send(sessionId as any, message, signal),
+      traceBindings: ([sessionId]) => ({ sessionId }),
+      summarizeEvent: summarizeSessionStreamEvent,
+    },
+  );
+
+  registerGeneratorStream<EngineEvent, [sessionId: string]>(
+    {
+      channelBase: "praxis.session.resume",
+      log,
+      webContentsGetter,
+      activeAbortControllers,
+      debugTrace: services.debugTrace,
+    },
+    { handle, on },
+    {
+      iterate: ([sessionId], signal) =>
+        services.session.resume(brandId<"SessionId">(sessionId) as SessionId, signal),
       traceBindings: ([sessionId]) => ({ sessionId }),
       summarizeEvent: summarizeSessionStreamEvent,
     },

@@ -26,6 +26,7 @@ import type {
 import { brandId, engineError, makeTurnId, serializeError } from "../types/index.js";
 import { SessionDiscardedError } from "../types/session-discarded-error.js";
 import { type ActiveEntry, EngineSessionManager } from "./session/engine-session-manager.js";
+import { LiveTurn } from "./session/live-turn.js";
 import { SessionPromoter } from "./session/session-promoter.js";
 import type { UnpromotedSessionState } from "./session/session-promotion-registry.js";
 import { SessionSpawner } from "./session/session-spawner.js";
@@ -46,7 +47,7 @@ export class SessionServiceImpl implements SessionService {
   readonly engineManager: EngineSessionManager;
   private readonly promoter: SessionPromoter | null;
   private readonly spawner: SessionSpawner;
-  private readonly turnsInFlight = new Set<string>();
+  private readonly liveTurns = new Map<string, LiveTurn>();
 
   constructor(private readonly deps: ServiceDeps) {
     this.engineManager = new EngineSessionManager({
@@ -200,7 +201,7 @@ export class SessionServiceImpl implements SessionService {
     message: string,
     signal?: AbortSignal,
   ): AsyncIterable<EngineEvent> {
-    if (this.turnsInFlight.has(sessionId)) {
+    if (this.liveTurns.has(sessionId)) {
       yield {
         type: "error",
         error: engineError("session.turn_in_flight", "A turn is already in progress"),
@@ -208,11 +209,29 @@ export class SessionServiceImpl implements SessionService {
       return;
     }
 
-    this.turnsInFlight.add(sessionId);
+    const turn = new LiveTurn();
+    this.liveTurns.set(sessionId, turn);
+    const turnSignal = signal ? AbortSignal.any([signal, turn.signal]) : turn.signal;
     try {
-      yield* this._sendClaimed(sessionId, message, signal);
+      for await (const event of this._sendClaimed(sessionId, message, turnSignal)) {
+        turn.publish(event);
+        yield event;
+      }
     } finally {
-      this.turnsInFlight.delete(sessionId);
+      this.liveTurns.delete(sessionId);
+      turn.finish();
+    }
+  }
+
+  async *resume(sessionId: SessionId, signal?: AbortSignal): AsyncIterable<EngineEvent> {
+    const turn = this.liveTurns.get(sessionId);
+    if (turn === undefined) return;
+    const cancelTurn = (): void => turn.cancel();
+    signal?.addEventListener("abort", cancelTurn, { once: true });
+    try {
+      yield* turn.follow();
+    } finally {
+      signal?.removeEventListener("abort", cancelTurn);
     }
   }
 
@@ -642,7 +661,7 @@ export class SessionServiceImpl implements SessionService {
     });
 
     const entry = this.engineManager.get(input.sessionId);
-    if (!entry || entry.turnInFlight || this.turnsInFlight.has(input.sessionId)) {
+    if (!entry || entry.turnInFlight || this.liveTurns.has(input.sessionId)) {
       // Lazy delivery — the note is in the transcript; next real send() picks it up.
       return;
     }

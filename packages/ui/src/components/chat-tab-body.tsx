@@ -15,6 +15,7 @@ import { useAuthStatus } from "../context/auth-context.js";
 import { usePraxisClient } from "../context/client-context.js";
 import { useParentChildOptional } from "../context/parent-child-context.js";
 import { useAssignment } from "../hooks/use-assignment.js";
+import { useComposerDraft } from "../hooks/use-composer-draft.js";
 import { useFailedEscalation } from "../hooks/use-failed-escalation.js";
 import { useQuickCheckBridge } from "../hooks/use-quick-check-bridge.js";
 import type { PendingMessageItem } from "../hooks/use-streamed-send.js";
@@ -197,7 +198,7 @@ export function TeachChatTabBody({
   );
 
   const [examLockdown, setExamLockdown] = useState(false);
-  const [composerValue, setComposerValue] = useState("");
+  const [composerValue, setComposerValue] = useComposerDraft(tab.sessionId);
   const [pageImageTarget, setPageImageTarget] = useState<{
     documentId: string;
     page: number;
@@ -419,9 +420,7 @@ export function TeachChatTabBody({
                 key={item.id}
                 item={item}
                 onEdit={editPending}
-                onRemove={(id) =>
-                  item.status === "failed" ? removeFailed(id) : cancelPending(id)
-                }
+                onRemove={(id) => (item.status === "failed" ? removeFailed(id) : cancelPending(id))}
                 onRetry={retryFailed}
               />
             );

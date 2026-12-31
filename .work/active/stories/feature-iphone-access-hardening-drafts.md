@@ -1,7 +1,7 @@
 ---
 id: feature-iphone-access-hardening-drafts
 kind: story
-stage: implementing
+stage: review
 tags: [ui]
 parent: feature-iphone-access-hardening
 depends_on: []
@@ -23,3 +23,8 @@ loses it. Persist it per session and clear it on send.
 - Reopening the page restores the text for that session only.
 - Sending or emptying the composer removes the stored draft.
 - Blocked storage degrades to in-memory state without an error.
+
+## Implementation notes
+
+`useComposerDraft` (`packages/ui/src/hooks/use-composer-draft.ts`) backs the
+main chat composer. The configure and sidekick composers still use plain state.

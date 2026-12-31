@@ -19,6 +19,12 @@ export interface SessionService {
     modeId: string;
   }): Promise<SessionHandle>;
   send(sessionId: SessionId, message: string, signal?: AbortSignal): AsyncIterable<EngineEvent>;
+  /**
+   * Follow the session's running turn: every event since it began, then live.
+   * Ends at once when no turn is running. Cancelling this stream cancels the
+   * turn, as cancelling `send` does.
+   */
+  resume(sessionId: SessionId, signal?: AbortSignal): AsyncIterable<EngineEvent>;
   end(sessionId: SessionId): Promise<SessionEndSummary>;
   active(opts?: { modeId?: string }): Promise<SessionHandle | null>;
   /**

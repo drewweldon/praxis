@@ -203,9 +203,11 @@ export interface UseStreamedSendResult {
    * Load the persisted transcript for an existing session and replace the
    * local item log with it. Call once per session-id on mount so the user
    * sees their prior conversation when re-opening a tab or relaunching the
-   * app. No-op while a turn is mid-stream — replacing items then would
-   * lose the in-flight assistant bubble. Errors are reported via `lastError`
-   * so the chat UI can surface them in its existing error banner.
+   * app. When the host is still running a turn for the session, rejoins it:
+   * the reply so far appears and the rest streams in. No-op while this hook is
+   * already streaming — replacing items then would lose the in-flight bubble.
+   * Errors are reported via `lastError` so the chat UI can surface them in its
+   * existing error banner.
    */
   loadHistory: (sessionId: SessionId) => Promise<void>;
 }
@@ -242,6 +244,12 @@ function normalizeStreamText(content: unknown): NormalizedStreamText {
   } catch {
     return { text: String(content), normalized: true, contentType };
   }
+}
+
+/** Drop the newest student turn, which a rejoined stream replays in full. */
+function withoutLastTurn(events: EpisodicEvent[]): EpisodicEvent[] {
+  const turn = events.findLast((ev) => ev.event.type === "user_message")?.source.turnIndex;
+  return events.filter((ev) => ev.source.turnIndex !== turn);
 }
 
 function callIdForEvent(event: EngineEvent): string | undefined {
@@ -353,6 +361,38 @@ export function useStreamedSend(
       details: { itemId: userMsgId },
     });
 
+    await followTurn(
+      sessionId,
+      () => client.session.send(sessionId, message)[Symbol.asyncIterator](),
+      (summary) => {
+        if (pendingId === null) {
+          setLastError(summary);
+          return;
+        }
+        // The pending bubble was already removed from items by `dequeueNext`,
+        // so re-inject it as a "failed" item the user can retry or discard.
+        setItems((prev) => [
+          ...prev,
+          {
+            kind: "pending-message",
+            id: pendingId,
+            text: message,
+            status: "failed",
+            errorReason: summary,
+            failedAt: Date.now(),
+            ...(sketchId !== undefined && { sketchId }),
+          } satisfies PendingMessageItem,
+        ]);
+      },
+    );
+  };
+
+  /** Render a turn's events as they arrive, then start the next queued message. */
+  const followTurn = async (
+    sessionId: SessionId,
+    open: () => AsyncIterator<EngineEvent>,
+    onFailed: (summary: string) => void,
+  ): Promise<void> => {
     setIsStreaming(true);
     setThinking(true);
     bubbles.reset();
@@ -360,8 +400,7 @@ export function useStreamedSend(
     reasoning.reset();
 
     try {
-      const stream = client.session.send(sessionId, message);
-      const iter = stream[Symbol.asyncIterator]();
+      const iter = open();
       queue.iteratorRef.current = iter;
 
       while (true) {
@@ -520,26 +559,7 @@ export function useStreamedSend(
         outcome: "stream_exception",
         errorSummary: summary,
       });
-      if (pendingId !== null) {
-        // Queue-dispatched send failed. The pending bubble was already removed
-        // from items by `dequeueNext`, so we re-inject it as a "failed" item
-        // so the user can retry or discard inline.
-        setItems((prev) => [
-          ...prev,
-          {
-            kind: "pending-message",
-            id: pendingId,
-            text: message,
-            status: "failed",
-            errorReason: summary,
-            failedAt: Date.now(),
-            ...(sketchId !== undefined && { sketchId }),
-          } satisfies PendingMessageItem,
-        ]);
-        return;
-      }
-      // Direct (non-queued) send error — fall back to the orchestrator-level banner.
-      setLastError(summary);
+      onFailed(summary);
     } finally {
       queue.iteratorRef.current = null;
       bubbles.closeAssistantBubble();
@@ -550,20 +570,22 @@ export function useStreamedSend(
         eventType: "stream",
         outcome: "stream_finalized",
       });
-      const next = queue.dequeueNext(setItems);
-      if (next !== null) {
-        setIsStreaming(false);
-        setThinking(false);
-        setTimeout(() => {
-          void sendInternal(sessionId, next.text, next.sketchId, next.id);
-        }, 0);
-      } else {
-        streamingLockRef.current = false;
-        setIsStreaming(false);
-        setThinking(false);
-      }
+      setIsStreaming(false);
+      setThinking(false);
+      dispatchNextOrUnlock(sessionId);
       queue.userCancelledRef.current = false;
     }
+  };
+
+  const dispatchNextOrUnlock = (sessionId: SessionId): void => {
+    const next = queue.dequeueNext(setItems);
+    if (next === null) {
+      streamingLockRef.current = false;
+      return;
+    }
+    setTimeout(() => {
+      void sendInternal(sessionId, next.text, next.sketchId, next.id);
+    }, 0);
   };
 
   const send = async (sessionId: SessionId, message: string, sketchId?: string): Promise<void> => {
@@ -599,17 +621,58 @@ export function useStreamedSend(
     setLastError(null);
   };
 
+  /** The session's running turn, or null when it is idle or cannot be rejoined. */
+  const rejoinTurn = async (
+    sessionId: SessionId,
+  ): Promise<{ userMessage: string; events: AsyncIterator<EngineEvent> } | null> => {
+    try {
+      const events = client.session.resume(sessionId)[Symbol.asyncIterator]();
+      const first = await events.next();
+      if (first.done || first.value.type !== "user_message") return null;
+      return { userMessage: first.value.content, events };
+    } catch (err) {
+      // The saved transcript is still worth showing.
+      emitRendererOutcome({
+        sessionId,
+        eventType: "stream",
+        outcome: "resume_failed",
+        errorSummary: errorMessage(err),
+      });
+      return null;
+    }
+  };
+
   const loadHistory = async (sessionId: SessionId): Promise<void> => {
-    if (isStreaming) return;
+    if (streamingLockRef.current) return;
+    // Messages sent before the rejoin settles wait in the queue.
+    streamingLockRef.current = true;
+    const running = await rejoinTurn(sessionId);
     try {
       const collected: EpisodicEvent[] = [];
       for await (const ev of client.memory.episodic({ sessionId })) {
         collected.push(ev);
       }
-      setItems(episodicToItems(collected));
+      const history = episodicToItems(running ? withoutLastTurn(collected) : collected);
+      setItems((prev) => [...history, ...prev.filter((it) => it.kind === "pending-message")]);
     } catch (err) {
-      setLastError(err instanceof Error ? err.message : String(err));
+      setLastError(errorMessage(err));
     }
+    if (running === null) {
+      dispatchNextOrUnlock(sessionId);
+      return;
+    }
+    const { userMessage, events } = running;
+    setItems((prev) => [
+      ...prev,
+      {
+        kind: "message",
+        id: nextId(),
+        role: "user",
+        content: userMessage,
+        rawContent: userMessage,
+      },
+    ]);
+    await followTurn(sessionId, () => events, setLastError);
   };
 
   return {

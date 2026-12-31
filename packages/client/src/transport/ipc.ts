@@ -138,6 +138,7 @@ export function streamAsAsyncIterable<T>(
             done = true;
             unsubscribe?.();
             bridge.send(cancelChannel, streamId);
+            wake(); // a next() already waiting must settle, or its reader hangs
           }
           return { done: true, value: undefined };
         },

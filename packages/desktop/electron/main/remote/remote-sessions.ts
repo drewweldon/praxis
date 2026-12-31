@@ -23,7 +23,7 @@ const HOST_ONLY_CHANNELS = new Set([
 ]);
 
 /** Work worth finishing after its client is gone; the result is persisted. */
-const OUTLIVES_CLIENT = new Set(["praxis.session.send", "praxis.ingest"]);
+const OUTLIVES_CLIENT = new Set(["praxis.session.send", "praxis.session.resume", "praxis.ingest"]);
 
 const PASTE_DIR_PREFIX = "praxis-paste-";
 

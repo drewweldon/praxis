@@ -50,6 +50,8 @@ export function createBrowserSimulationClient(
         callIds,
       });
     },
+    // Scripted turns never outlive their caller, so there is none to rejoin.
+    async *resume(): AsyncIterable<EngineEvent> {},
     async end(sessionId: SessionId) {
       return {
         sessionId,

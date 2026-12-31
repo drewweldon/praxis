@@ -126,7 +126,7 @@ describe("SessionServiceImpl.send — AbortSignal / cancel", () => {
     studentId = getOrCreateDefaultStudentId(db);
   });
 
-  it("threads the AbortSignal into EngineSession.send", async () => {
+  it("aborts the engine's signal when the caller's signal aborts", async () => {
     let capturedSignal: AbortSignal | undefined;
 
     async function* fakeSend(_msg: string, signal?: AbortSignal): AsyncIterable<EngineEvent> {
@@ -143,7 +143,9 @@ describe("SessionServiceImpl.send — AbortSignal / cancel", () => {
       events.push(ev);
     }
 
-    expect(capturedSignal).toBe(controller.signal);
+    expect(capturedSignal?.aborted).toBe(false);
+    controller.abort();
+    expect(capturedSignal?.aborted).toBe(true);
   });
 
   it("yields interrupted event when signal aborts mid-turn and returns cleanly", async () => {
