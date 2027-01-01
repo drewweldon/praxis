@@ -369,3 +369,14 @@ describe("CourseCreateRoute — ingestion status sync", () => {
     expect(screen.queryByText("ready")).toBeNull();
   });
 });
+
+describe("CourseCreateRoute — PDF upload", () => {
+  it("asks how to read a PDF, then attaches it once confirmed", async () => {
+    renderRoute(makeClient({ pickPaths: ["/tmp/bulletin.pdf"] }));
+    fireEvent.click(screen.getByRole("button", { name: "Add more material" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import" }));
+    await waitFor(() => expect(screen.getByText("ready")).toBeTruthy());
+    expect(screen.getByText("bulletin.pdf")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+  });
+});

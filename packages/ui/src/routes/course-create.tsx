@@ -29,6 +29,7 @@ import { brandId } from "@praxis/core/types";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorMessage } from "../components/error-message.js";
+import { PickerTierModal } from "../components/picker-tier-modal.js";
 import type { SourceTab } from "../components/source-picker.js";
 import { SourcePicker } from "../components/source-picker.js";
 import { usePraxisClient } from "../context/client-context.js";
@@ -415,6 +416,18 @@ export function CourseCreateRoute() {
           </button>
         </div>
       </div>
+
+      {ingestionState.status === "tier_selection" && (
+        <PickerTierModal
+          filename={ingestionState.filename}
+          filePath={ingestionState.filePath}
+          mimeType={ingestionState.mimeType}
+          onConfirm={ingestion.confirmTier}
+          onCancel={ingestion.cancelBatch}
+          {...(ingestionState.batch !== undefined && { batch: ingestionState.batch })}
+          {...(ingestionState.batch !== undefined && { onSkip: ingestion.skipCurrentFile })}
+        />
+      )}
     </div>
   );
 }
